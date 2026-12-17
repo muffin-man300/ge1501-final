@@ -19,11 +19,10 @@
       <h1>Checkpoint 2 - Electronics and Code</h1>
       <section aria-labelledby="project-code-heading">
         <h2 id="project-code-heading">Project Code</h2>
-        <p><a href="code/Cornerstone-project1-1.txt" download>Download the complete source code</a></p>
         <p id="code-status" role="status">Loading source code...</p>
-        <pre class="code-viewer"><code id="project-code"></code></pre>
+        <pre class="code-viewer" style="width: 66.667%; box-sizing: border-box;"><code id="project-code"></code></pre>
         <noscript>
-          <p>Enable JavaScript to display the code here, or use the download link above.</p>
+          <p>Enable JavaScript to display the code here.</p>
         </noscript>
       </section>
       <script>
@@ -42,10 +41,40 @@
             codeStatus.textContent = "";
           })
           .catch((error) => {
-            codeStatus.textContent = "Unable to load the code preview. Use the download link above.";
+            codeStatus.textContent = "Unable to load the code preview.";
             console.error("Unable to load project source code.", error);
           });
       </script>
+      <section aria-labelledby="wiring-diagram-heading">
+        <h2 id="wiring-diagram-heading">Wiring Diagram</h2>
+        <figure>
+          <img class="diagram-image" src="code/GE1501_ProjectWiring.png" alt="Hand-drawn wiring diagram for the project" loading="lazy" decoding="async">
+          <figcaption>Project wiring diagram</figcaption>
+        </figure>
+      </section>
+      <section aria-labelledby="cad-diagrams-heading">
+        <h2 id="cad-diagrams-heading">CAD Diagrams</h2>
+        <h3>Enclosure Design</h3>
+        <figure>
+          <img class="diagram-image" src="code/GE1501_ProjectEnclosureCADDesign.png" alt="CAD layout of the project enclosure" loading="lazy" decoding="async">
+          <figcaption>Enclosure CAD design</figcaption>
+        </figure>
+        <h3>Drivetrain</h3>
+        <div class="image-gallery">
+          <figure>
+            <img src="code/GE1501_ProjectDrivetrainTop.png" alt="Top view of the drivetrain CAD model" loading="lazy" decoding="async">
+            <figcaption>Top view</figcaption>
+          </figure>
+          <figure>
+            <img src="code/GE1501_ProjectDrivetrainFront.png" alt="Front view of the drivetrain CAD model" loading="lazy" decoding="async">
+            <figcaption>Front view</figcaption>
+          </figure>
+          <figure>
+            <img src="code/GE1501_ProjectDrivetrainSide.png" alt="Side view of the drivetrain CAD model" loading="lazy" decoding="async">
+            <figcaption>Side view</figcaption>
+          </figure>
+        </div>
+      </section>
     </main>
   </body>
 </html>
