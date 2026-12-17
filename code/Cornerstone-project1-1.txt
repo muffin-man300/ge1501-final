@@ -1,0 +1,196 @@
+from machine import Pin, PWM, time_pulse_us
+from utime import sleep, sleep_us, ticks_us
+import time
+from math import sqrt
+from random import random
+
+class Motor(): # motor class
+    def __init__(self, in1: int, in2: int, pwm : int): # in1 pin location, in2 pin location, pwm pin location
+        self.in1 = Pin(in1, Pin.OUT)
+        self.in2 = Pin(in2, Pin.OUT)
+        self.pwm = PWM(Pin(pwm))
+        self.pwm.freq(50000) # frequency is set high because the buzzing was making me annoyed
+        
+    def spin(self, duty: int, direction:bool): # duty (int), direction: true forward, false back
+        self.in1.value(direction) # if true then = 1, if false = 0
+        self.in2.value(1-direction) # if true then = 0, if false = 1
+        self.pwm.duty_u16(int(duty/100*65536))
+    
+    def stop(self): # just stops the motor
+        self.in1.value(0)
+        self.in2.value(0)
+        self.pwm.duty_u16(0)
+        
+    def print_status(self):
+        print(f" in1: {self.in1.value()}, in2:{self.in2.value()}, pwm.duty_u16 : {self.pwm.duty_u16()}")
+
+motor_left = Motor(18,17,16)
+motor_right = Motor(14,15,13)
+
+def stop_motors():
+    motor_right.stop()
+    motor_left.stop()
+
+def spin_pos(duty = 100):
+    motor_left.spin(duty,True)
+    motor_right.spin(duty,False)
+    
+def spin_neg(duty = 100):
+    motor_left.spin(duty,False)
+    motor_right.spin(duty,True)
+
+# setting pins for ultra sonic sensor
+echo = Pin(11, Pin.IN)
+trig = Pin(10, Pin.OUT)
+
+
+def ultra(): # this function is taken from Pico 3 I believe and modified
+    trig.value(0)
+    time.sleep_us(2)
+    trig.value(1) # sends the pulse
+    time.sleep_us(10)
+    trig.value(0)
+
+    echo_time = time_pulse_us(echo, 1, 30000) # see if signal in 30 ms, this doesn't wait the signla so things can get messed up if called with 30 ms
+    if echo_time < 0: # error output
+        print("No echo") 
+        return -1
+    else:
+        return int((round(echo_time * 0.0343 / 2,3)+.5)*1000) # use int as more computationally efficient, this many sig figs is probably not needed
+        # technically this isn't in cm anymore, all distance is used comparatively so its fine
+
+# won't let me import from statistics so I made it myself
+def stdev(i_list):
+    mean = sum(i_list)/len(i_list)
+    numerator = 0
+    for i in i_list:
+        numerator += (i-mean)**2 # worried abt expensive square operation but doesn't seem to be an issue
+    return sqrt(numerator / len(i_list))
+
+# will be used to record the distances measured from the ultra sonic sensor, this will destroy ram if not ints
+dist_list = []
+
+def calibrate_dev(): # returns stdev and average of the list in int
+    dist_list = [] # define new list, tbh I should call it a different name even though its fine bc it is only local
+    for i in range (0,50): # get 51 data points
+        time.sleep_us(40000) # 40000 wait is to account for any weird timing things with echo trigger
+        val = ultra() # get a val
+        if val > 0: # check if ultra returned an error
+            dist_list.append(val)
+    return stdev(dist_list), int(sum(dist_list)/len(dist_list)) # return std dev, used for calibration, also avg value
+    
+stop_motors()
+sleep(2)
+
+while True:
+    stop_motors()
+    tolerance, average = calibrate_dev() # get tolerance, also get average value
+    dist_list = [] # emptying list just by redefining it, prob better ways to do it
+    spin_pos(100) # start the spin
+    lowest = 0 # define lowest val, the lowest distance while spinning records it
+
+    tol_mult = .2 # difference in what total avg-tol mult by (1-tol_mult)
+
+    while True:
+        val = ultra() # same as calibration procedure
+        time.sleep_us(40000)
+        if val > 0:
+            dist_list.append(val)
+        if len(dist_list) > 100: # wait until certain amount of data points so nearly stops
+            print(int(sum(dist_list[len(dist_list)-11:])/11), (average-tolerance)*.8, (average+tolerance)*1.2) # debug statement
+            # currenlty tolerance is not being multiplied, the increased ranges are because the rotation is not good
+            # multiplying tolerance makes more sense to do for the range instead of the total, but want to get things working first
+            if (average-tolerance)*(1-tol_mult) < int(sum(dist_list[len(dist_list)-11:])/11) and int(sum(dist_list[len(dist_list)-11:])/11) < (average + tolerance)*(1+tol_mult):
+                print("breaking") # debug statement
+                lowest = min(dist_list) + tolerance # lowest + upper range
+                break
+            
+    stop_motors() 
+    sleep(1) # sleep isn't needed but added for effect
+
+    spin_neg() # spin in opposite way
+    while True:
+        val = ultra()
+        time.sleep_us(40000)
+        if (val)*(1-tol_mult) < lowest and val > 0: # check if smaller, if so, stop, then next it will go straught
+            stop_motors()
+            print(f"target found, {val/1000} cm away")
+            break
+
+    sleep(1)
+
+    # ram
+    motor_left.spin(100, True)
+    motor_right.spin(100, True)
+    time.sleep(.5)
+    val = ultra()
+    while val > 10000 or val == -1:
+        print(val)
+        val = ultra()
+        time.sleep_us(40000)
+
+    time.sleep(.5)
+
+    stop_motors()
+    time.sleep(5)
+    motor_left.spin(100, False)
+    motor_right.spin(100, False)
+    while val < 50000:
+        print(val)
+        val = ultra()
+        time.sleep_us(40000)
+    
+    stop_motors()
+    time.sleep(1)
+    spin_pos()
+    time.sleep(random())
+    time.sleep(1)
+    motor_left.spin(100, False)
+    motor_right.spin(100, False)
+    time.sleep(1)
+
+# Anything after this is not needed / can never be reached
+
+
+#motor_left.spin(100, True)
+#motor_left.print_status()
+#motor_right.spin(100, False)
+#motor_right.print_status()
+dist_list.append(ultra())
+while not len(dist_list) > 400:
+    output_val = ultra()
+    if output_val > 0:
+        dist_list.append(output_val)
+    time.sleep_us(30000)
+    """        print(len(dist_list))
+    if len(dist_list) > 100:
+        if round(sum(dist_list[0:50])*.001) == round(sum(dist_list[len(dist_list) - 50:])*.001):
+            break
+            """
+    lowest = min(dist_list)
+
+dist_list = []
+stop_motors()
+time.sleep(1)
+motor_right.spin(100, True)
+motor_left.spin(100, False)
+
+time_initial = time.ticks_ms()
+print(lowest)
+trial_lowest = ultra()
+while trial_lowest > lowest and not trial_lowest == -1 or time.ticks_ms() - time_initial > 30000 :
+    time.sleep_us(30000)
+    trial_lowest = ultra()
+    if trial_lowest == -1:
+        continue
+stop_motors()
+print(ultra())
+time.sleep(1)
+    
+
+
+motor_left.stop()
+motor_right.stop()
+print(dist_list)
+dist_list = []
+time.sleep(5)

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Checkpoint 2 - Electronics and Code</title>
+    <link rel="stylesheet" href="site.css">
   </head>
   <body>
     <nav aria-label="Project pages">
@@ -16,6 +17,35 @@
     </nav>
     <main>
       <h1>Checkpoint 2 - Electronics and Code</h1>
+      <section aria-labelledby="project-code-heading">
+        <h2 id="project-code-heading">Project Code</h2>
+        <p><a href="code/Cornerstone-project1-1.txt" download>Download the complete source code</a></p>
+        <p id="code-status" role="status">Loading source code...</p>
+        <pre class="code-viewer"><code id="project-code"></code></pre>
+        <noscript>
+          <p>Enable JavaScript to display the code here, or use the download link above.</p>
+        </noscript>
+      </section>
+      <script>
+        const codeElement = document.querySelector("#project-code");
+        const codeStatus = document.querySelector("#code-status");
+
+        fetch("code/Cornerstone-project1-1.txt")
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error(`Code request failed with status ${response.status}`);
+            }
+            return response.text();
+          })
+          .then((source) => {
+            codeElement.textContent = source;
+            codeStatus.textContent = "";
+          })
+          .catch((error) => {
+            codeStatus.textContent = "Unable to load the code preview. Use the download link above.";
+            console.error("Unable to load project source code.", error);
+          });
+      </script>
     </main>
   </body>
 </html>
